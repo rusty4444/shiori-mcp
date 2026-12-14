@@ -136,3 +136,32 @@ def test_http_errors_are_readable() -> None:
 
     with pytest.raises(client.ShioriError, match="HTTP 500"):
         client.list_tags()
+
+
+@respx.mock
+def test_expired_session_from_env_relogs_with_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    # main() passes SHIORI_SESSION_ID to configure() and it stays in the
+    # environment, so a 401 must log in afresh rather than reuse it.
+    monkeypatch.setenv("SHIORI_SESSION_ID", "stale")
+    client.configure(base_url="https://shiori.example", username="user", password="pass", session_id="stale")
+    login = respx.post("https://shiori.example/api/login").mock(return_value=httpx.Response(200, json={"session": "fresh"}))
+    tags = respx.get("https://shiori.example/api/tags").mock(
+        side_effect=[httpx.Response(401, text="expired"), httpx.Response(200, json=[])]
+    )
+
+    assert client.list_tags() == []
+    assert login.call_count == 1
+    assert tags.calls[1].request.headers["X-Session-Id"] == "fresh"
+
+
+@respx.mock
+def test_expired_session_relogs_with_env_only_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    client.configure(base_url="https://shiori.example", username=None, password=None, session_id="stale")
+    monkeypatch.setenv("SHIORI_USERNAME", "user")
+    monkeypatch.setenv("SHIORI_PASSWORD", "pass")
+    respx.post("https://shiori.example/api/login").mock(return_value=httpx.Response(200, json={"session": "fresh"}))
+    respx.get("https://shiori.example/api/tags").mock(
+        side_effect=[httpx.Response(401, text="expired"), httpx.Response(200, json=[{"id": 1}])]
+    )
+
+    assert client.list_tags() == [{"id": 1}]

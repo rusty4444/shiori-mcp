@@ -43,7 +43,7 @@ pip install -e .
 | Variable | Required | Description |
 |---|---:|---|
 | `SHIORI_BASE_URL` | Yes | Base URL of the Shiori instance, e.g. `https://shiori.example.com` |
-| `SHIORI_SESSION_ID` | Optional | Existing Shiori session id; skips login if provided |
+| `SHIORI_SESSION_ID` | Optional | Existing Shiori session id; skips login if provided. If it expires and a username and password are also set, the server logs in again |
 | `SHIORI_USERNAME` | Required unless session id is set | Shiori username |
 | `SHIORI_PASSWORD` | Required unless session id is set | Shiori password |
 | `SHIORI_TIMEOUT` | No | HTTP timeout in seconds, default `20` |
@@ -78,7 +78,7 @@ pip install -e .
 | `shiori_update_bookmark` | Update a bookmark using full Shiori bookmark JSON |
 | `shiori_update_bookmark_fields` | Update common fields without manually constructing full JSON |
 | `shiori_delete_bookmark` | Delete one bookmark id |
-| `shiori_delete_bookmarks` | Delete bookmark ids from a JSON array |
+| `shiori_delete_bookmarks` | Delete several bookmarks by id (an array of integers) |
 | `shiori_list_tags` | List tags and bookmark counts |
 | `shiori_rename_tag` | Rename a tag |
 | `shiori_list_accounts` | List accounts visible to this session |
