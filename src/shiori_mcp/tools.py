@@ -6,7 +6,7 @@ import json
 from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
-from pydantic import Field
+from pydantic import Field, StrictInt
 
 from . import client as api
 
@@ -134,7 +134,7 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     async def shiori_delete_bookmarks(
-        ids: Annotated[list[int] | str, Field(description="Shiori bookmark ids to delete as an array, for example [1, 2, 3]. A JSON array string is also accepted for backward compatibility.")],
+        ids: Annotated[list[StrictInt] | str, Field(description="Shiori bookmark ids to delete as an array, for example [1, 2, 3]. A JSON array string is also accepted for backward compatibility.")],
     ) -> str:
         """Delete one or more bookmarks by id."""
         try:
@@ -173,7 +173,7 @@ def register_tools(mcp: FastMCP) -> None:
 
 def _parse_bookmark_ids(ids: list[int] | str) -> list[int]:
     parsed = json.loads(ids) if isinstance(ids, str) else ids
-    if not isinstance(parsed, list) or not all(isinstance(x, int) for x in parsed):
+    if not isinstance(parsed, list) or not all(isinstance(x, int) and not isinstance(x, bool) for x in parsed):
         raise ValueError("ids must be an array of integers")
     return parsed
 

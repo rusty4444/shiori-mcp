@@ -58,10 +58,15 @@ def _credentials() -> tuple[str | None, str | None]:
 
 def session_id() -> str:
     """Return configured session id or log in with username/password."""
-    global _SESSION_ID
     sid = _SESSION_ID or os.environ.get("SHIORI_SESSION_ID")
     if sid:
         return sid
+    return _login()
+
+
+def _login() -> str:
+    """Log in with username/password and cache the new session id."""
+    global _SESSION_ID
     username, password = _credentials()
     if not username or not password:
         raise ShioriError("Authentication requires SHIORI_SESSION_ID or SHIORI_USERNAME and SHIORI_PASSWORD")
@@ -93,11 +98,11 @@ def _request(method: str, path: str, *, json_body: Any | None = None, params: di
             json=json_body,
             timeout=_TIMEOUT,
         )
-        if response.status_code == 401 and _USERNAME and _PASSWORD:
+        if response.status_code == 401 and all(_credentials()):
             # Session expired: force a fresh login once and retry the request.
-            global _SESSION_ID
-            _SESSION_ID = None
-            headers["X-Session-Id"] = session_id()
+            # _login() is called directly so a stale SHIORI_SESSION_ID in the
+            # environment cannot be picked up again.
+            headers["X-Session-Id"] = _login()
             response = httpx.request(
                 method,
                 f"{_base_url()}{path}",
